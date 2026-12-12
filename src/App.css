@@ -1091,21 +1091,40 @@ textarea::placeholder {
   flex-wrap: wrap;
 }
 .suggestions > span {
-  font-size: 9px;
+  font-size: 10px;
   color: #8c96a7;
   margin-right: 2px;
 }
 .suggestions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   background: #f4f6fa;
-  border: 1px solid #e2e7ef;
-  border-radius: 5px;
-  font-size: 9px;
-  padding: 7px 10px;
+  border: 1px solid #d9e0ec;
+  border-radius: 6px;
+  font-size: 10px;
+  min-height: 30px;
+  padding: 6px 10px;
   color: #657797;
 }
 .suggestions button:hover {
-  background: #eaf0fe;
+  background: #eef3fe;
+  border-color: #9cb4e8;
   color: var(--blue);
+}
+.suggestions button[aria-pressed="true"] {
+  background: #e7effe;
+  border-color: var(--blue);
+  box-shadow: inset 0 0 0 0.5px var(--blue);
+  color: var(--blue);
+  font-weight: 550;
+}
+.suggestions button[aria-pressed="true"]:hover {
+  background: #dce7fd;
+  border-color: var(--blue);
+}
+.suggestions button:focus-visible {
+  outline-offset: 2px;
 }
 .note {
   display: flex;

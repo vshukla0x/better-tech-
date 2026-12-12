@@ -35,7 +35,33 @@ export const useOptions = [
     detail: "Exploring options for an aging device",
     icon: "refresh",
   },
+] as const;
+
+export type UseId = (typeof useOptions)[number]["id"];
+
+export const activitySuggestions: Record<UseId, readonly string[]> = {
+  gaming: ["VALORANT", "Dota 2"],
+  study: ["Google Docs", "Google Sheets", "Google Slides", "Google Drive"],
+  programming: ["VS Code"],
+  creation: ["Photoshop", "Final Cut Pro"],
+  browsing: ["Google Docs", "Google Drive"],
+  older: ["Google Docs", "Google Drive"],
+};
+
+export const fallbackSuggestions: readonly string[] = [
+  "Google Docs",
+  "Google Drive",
+  "VS Code",
 ];
+
+/** Returns deduplicated, activity-relevant suggestions matching compatibility snapshot names. */
+export function getSuggestionsForUses(uses: readonly string[]): string[] {
+  const picks = uses.flatMap(
+    (use) => activitySuggestions[use as UseId] ?? [],
+  );
+  return [...new Set(picks.length ? picks : fallbackSuggestions)];
+}
+
 export const refineSteps = [
   "model",
   "cpu",

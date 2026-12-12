@@ -1,7 +1,17 @@
 import type { Answers, Priority } from "../lib/types";
 import { Icon, OSLogo } from "./Icon";
 import type { ReactNode } from "react";
-import { useOptions, refineSteps, totalRefine } from "../data/quiz";
+import {
+  getSuggestionsForUses,
+  refineSteps,
+  totalRefine,
+  useOptions,
+} from "../data/quiz";
+import {
+  isMustHaveSelected,
+  splitMustHaves,
+  toggleMustHaveItem,
+} from "../lib/items";
 const priorityLabels: Record<Priority, string> = {
   familiarity: "Familiarity",
   battery: "Battery life",
@@ -67,48 +77,54 @@ export function Quiz({
       : step === 1
         ? a.uses.length > 0
         : true);
+  const suggestedItems = getSuggestionsForUses(a.uses);
+  const enteredItems = splitMustHaves(a.mustHaves);
+  const suggestionsLabel = a.uses.length
+    ? "Common picks for your activities"
+    : "Common examples";
+
   const mustHaves = (
     <>
       <label className="field-label" htmlFor="must-haves">
-        Essential apps, specific games, or peripherals <span>Optional</span>
+        Essential apps, games, or devices you need <span>Optional</span>
       </label>
       <textarea
         id="must-haves"
-        placeholder="e.g. VALORANT, Final Cut Pro, VS Code, Epson ET-2850"
+        aria-describedby="must-haves-help"
+        placeholder="e.g. VALORANT, Google Drive, VS Code, Epson ET-2850"
         rows={4}
         value={a.mustHaves}
         maxLength={3000}
         onChange={(e) => update({ mustHaves: e.target.value })}
       />
-      <p className="field-help">
-        Separate items with a comma or a new line. Exact names and models help;
-        unknown items will be marked “Needs checking”.
+      <p className="field-help" id="must-haves-help">
+        Type any exact app, game, or device model (such as a printer or audio
+        interface), separated by a comma, semicolon, or new line. You can also
+        toggle common picks below. Items not in our snapshot stay marked “Needs
+        checking”.
       </p>
-      <div className="suggestions">
-        <span>Try an example</span>
-        {(a.uses.includes("gaming")
-          ? ["VALORANT", "Dota 2", "VS Code"]
-          : ["VS Code", "Final Cut Pro", "Photoshop"]
-        ).map((item) => (
-          <button
-            type="button"
-            key={item}
-            onClick={() => {
-              if (
-                !a.mustHaves
-                  .split(/[,;\n]/)
-                  .some((s) => s.trim().toLowerCase() === item.toLowerCase())
-              )
-                update({
-                  mustHaves: a.mustHaves.trim()
-                    ? `${a.mustHaves.trim()}, ${item}`
-                    : item,
-                });
-            }}
-          >
-            + {item}
-          </button>
-        ))}
+      <div
+        className="suggestions"
+        role="group"
+        aria-labelledby="must-haves-suggestions-label"
+      >
+        <span id="must-haves-suggestions-label">{suggestionsLabel}</span>
+        {suggestedItems.map((item) => {
+          const selected = isMustHaveSelected(a.mustHaves, item);
+          return (
+            <button
+              type="button"
+              key={item}
+              aria-pressed={selected}
+              onClick={() =>
+                update({ mustHaves: toggleMustHaveItem(a.mustHaves, item) })
+              }
+            >
+              <span aria-hidden="true">{selected ? "✓" : "+"}</span> {item}
+            </button>
+          );
+        })}
+        <span>Or type any app, game, or device model above</span>
       </div>
       {a.uses.includes("gaming") && (
         <div className="note">
@@ -543,7 +559,7 @@ export function Quiz({
             <Icon name="back" size={17} /> Back
           </button>
           <div>
-            {!refine && step === 2 && !a.mustHaves.trim() && (
+            {!refine && step === 2 && enteredItems.length === 0 && (
               <span className="skip-label">You can skip this one</span>
             )}
             <button className="button primary" type="submit" disabled={!valid}>

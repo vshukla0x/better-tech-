@@ -1,50 +1,48 @@
-import { compatibilityItems, operatingSystems } from "../data/compatibility";
+import { operatingSystems } from "../data/compatibility";
+import {
+  dedupeMustHaves,
+  findCompatibilityEntry,
+  getCanonicalItemKey,
+  splitMustHaves,
+} from "./items";
 import type { Answers, Evaluation, ItemCheck, OSOption } from "./types";
 
-const normalize = (value: string) =>
-  value.trim().toLowerCase().replace(/[™®]/g, "").replace(/\s+/g, " ");
 export function checkItems(a: Answers, os: OSOption): ItemCheck[] {
-  return a.mustHaves
-    .split(/[,;\n]/)
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .map((item) => {
-      const entry = compatibilityItems.find((e) =>
-        e.aliases.includes(normalize(item)),
-      );
-      if (!entry)
-        return {
-          item,
-          status: "unknown",
-          detail: `No verified entry for “${item}”. Check its publisher’s supported OS versions, exact model/version, and required features. ${a.uses.includes("gaming") ? "For a game, check its specific title, launcher, multiplayer mode, and anti-cheat; Steam availability alone does not establish support." : "For a peripheral, check the manufacturer’s drivers and utilities for your exact model."}`,
-        };
-      const status = entry.support[os.family];
-      if (
-        status === "incompatible" &&
-        entry.webAlternative &&
-        a.alternatives !== "native"
-      ) {
-        return {
-          item,
-          status: "web",
-          detail: entry.webAlternative,
-          source: entry.source,
-        };
-      }
-      if (status === "incompatible" && a.alternatives === "alternatives")
-        return {
-          item,
-          status: "substitute",
-          detail: `${entry.detail[os.family]} You accept alternatives, but no replacement has been verified for your workflow. Test projects, plugins, features, and file exchange before switching.`,
-          source: entry.source,
-        };
+  return dedupeMustHaves(splitMustHaves(a.mustHaves)).map((item) => {
+    const entry = findCompatibilityEntry(item);
+    if (!entry)
       return {
         item,
-        status,
-        detail: entry.detail[os.family],
+        status: "unknown",
+        detail: `No verified entry for “${item}”. Check its publisher’s supported OS versions, exact model/version, and required features. ${a.uses.includes("gaming") ? "For a game, check its specific title, launcher, multiplayer mode, and anti-cheat; Steam availability alone does not establish support." : "For a peripheral, check the manufacturer’s drivers and utilities for your exact model."}`,
+      };
+    const status = entry.support[os.family];
+    if (
+      status === "incompatible" &&
+      entry.webAlternative &&
+      a.alternatives !== "native"
+    ) {
+      return {
+        item,
+        status: "web",
+        detail: entry.webAlternative,
         source: entry.source,
       };
-    });
+    }
+    if (status === "incompatible" && a.alternatives === "alternatives")
+      return {
+        item,
+        status: "substitute",
+        detail: `${entry.detail[os.family]} You accept alternatives, but no replacement has been verified for your workflow. Test projects, plugins, features, and file exchange before switching.`,
+        source: entry.source,
+      };
+    return {
+      item,
+      status,
+      detail: entry.detail[os.family],
+      source: entry.source,
+    };
+  });
 }
 
 export function recommend(a: Answers): Evaluation[] {
@@ -93,7 +91,7 @@ export function recommend(a: Answers): Evaluation[] {
           excluded.push(`${c.item} does not meet your must-have requirement.`),
         );
       if (
-        checks.some((c) => normalize(c.item).includes("final cut")) &&
+        checks.some((c) => getCanonicalItemKey(c.item) === "final-cut-pro") &&
         os.family === "macos" &&
         a.alternatives !== "alternatives" &&
         ram &&
@@ -101,7 +99,7 @@ export function recommend(a: Answers): Evaluation[] {
       )
         excluded.push("Final Cut Pro requires at least 8 GB RAM.");
       if (
-        checks.some((c) => ["dota 2", "dota2"].includes(normalize(c.item))) &&
+        checks.some((c) => getCanonicalItemKey(c.item) === "dota-2") &&
         a.alternatives !== "alternatives"
       ) {
         if (ram && ram < 4) excluded.push("Dota 2 requires at least 4 GB RAM.");

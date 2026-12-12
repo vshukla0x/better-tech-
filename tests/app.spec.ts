@@ -182,3 +182,69 @@ test("keyboard focus and privacy dialog are usable", async ({ page }) => {
     page.getByRole("button", { name: "Privacy & your data" }),
   ).toBeFocused();
 });
+
+test("activity suggestions, alias matching, keyboard toggling, and unknown items work", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "Find My OS", exact: true })
+    .first()
+    .click();
+  await page.getByRole("button", { name: /^PC Windows/ }).click();
+  await page.getByRole("button", { name: "Windows", exact: true }).click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+
+  await page.getByRole("button", { name: /^Programming/ }).click();
+  await page.getByRole("button", { name: /^Content creation/ }).click();
+  await page
+    .getByRole("button", { name: /^Reviving an older computer/ })
+    .click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+
+  const suggestions = page.getByRole("group", {
+    name: "Common picks for your activities",
+  });
+  await expect(suggestions).toBeVisible();
+  for (const name of [
+    "VS Code",
+    "Photoshop",
+    "Final Cut Pro",
+    "Google Docs",
+    "Google Drive",
+  ]) {
+    const button = suggestions.getByRole("button", { name, exact: true });
+    await expect(button).toBeVisible();
+    await expect(button).toHaveAttribute("aria-pressed", "false");
+  }
+
+  const field = page.getByLabel("Essential apps");
+  await expect(field).toHaveAttribute("aria-describedby", "must-haves-help");
+  await field.fill("vscode, Epson ET-2850");
+  const vsCodeButton = suggestions.getByRole("button", {
+    name: "VS Code",
+    exact: true,
+  });
+  await expect(vsCodeButton).toHaveAttribute("aria-pressed", "true");
+
+  const photoshopButton = suggestions.getByRole("button", {
+    name: "Photoshop",
+    exact: true,
+  });
+  await photoshopButton.focus();
+  await expect(photoshopButton).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(photoshopButton).toHaveAttribute("aria-pressed", "true");
+  await expect(field).toHaveValue("vscode, Epson ET-2850, Photoshop");
+
+  await vsCodeButton.focus();
+  await page.keyboard.press("Space");
+  await expect(vsCodeButton).toHaveAttribute("aria-pressed", "false");
+  await expect(field).toHaveValue("Epson ET-2850, Photoshop");
+
+  await page.getByRole("button", { name: "See my results" }).click();
+  const panel = page.getByRole("tabpanel");
+  await expect(panel).toContainText("Epson ET-2850");
+  await expect(panel).toContainText("Photoshop");
+  await expect(panel).toContainText("Needs checking");
+});

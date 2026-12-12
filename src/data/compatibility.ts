@@ -208,15 +208,31 @@ export const operatingSystems: OSOption[] = [
   },
 ];
 
-interface ItemEntry {
+export interface ItemEntry {
+  id: string;
   aliases: string[];
   support: Record<Family, Support>;
   detail: Record<Family, string>;
   source: Source;
   webAlternative?: string;
 }
+
+const googleWebWorkflow = {
+  support: { windows: "web", macos: "web", linux: "web" },
+  detail: {
+    windows:
+      "Browser-based workflow, not a native desktop app. Use a compatible, up-to-date browser with JavaScript and cookies; check offline features, file fidelity, and school/work policies.",
+    macos:
+      "Browser-based workflow, not a native desktop app. Use a compatible, up-to-date browser with JavaScript and cookies; check offline features, file fidelity, and school/work policies.",
+    linux:
+      "Browser-based workflow, not a native desktop app. Use a compatible, up-to-date browser with JavaScript and cookies; check offline features, file fidelity, and school/work policies.",
+  },
+  source: sources.google,
+} satisfies Pick<ItemEntry, "support" | "detail" | "source">;
+
 export const compatibilityItems: ItemEntry[] = [
   {
+    id: "google-drive",
     aliases: ["google drive", "drive for desktop", "google drive for desktop"],
     support: { windows: "native", macos: "native", linux: "incompatible" },
     detail: {
@@ -232,19 +248,22 @@ export const compatibilityItems: ItemEntry[] = [
     source: sources.google,
   },
   {
-    aliases: ["google docs", "google sheets", "google slides"],
-    support: { windows: "web", macos: "web", linux: "web" },
-    detail: {
-      windows:
-        "Browser-based workflow, not a native desktop app. Use a compatible, up-to-date browser with JavaScript and cookies; check offline features, file fidelity, and school/work policies.",
-      macos:
-        "Browser-based workflow, not a native desktop app. Use a compatible, up-to-date browser with JavaScript and cookies; check offline features, file fidelity, and school/work policies.",
-      linux:
-        "Browser-based workflow, not a native desktop app. Use a compatible, up-to-date browser with JavaScript and cookies; check offline features, file fidelity, and school/work policies.",
-    },
-    source: sources.google,
+    id: "google-docs",
+    aliases: ["google docs"],
+    ...googleWebWorkflow,
   },
   {
+    id: "google-sheets",
+    aliases: ["google sheets"],
+    ...googleWebWorkflow,
+  },
+  {
+    id: "google-slides",
+    aliases: ["google slides"],
+    ...googleWebWorkflow,
+  },
+  {
+    id: "valorant",
     aliases: ["valorant", "riot valorant"],
     support: {
       windows: "native",
@@ -262,6 +281,7 @@ export const compatibilityItems: ItemEntry[] = [
     source: sources.valorant,
   },
   {
+    id: "dota-2",
     aliases: ["dota 2", "dota2"],
     support: { windows: "native", macos: "native", linux: "native" },
     detail: {
@@ -275,6 +295,7 @@ export const compatibilityItems: ItemEntry[] = [
     source: sources.dota,
   },
   {
+    id: "final-cut-pro",
     aliases: ["final cut pro", "final cut", "finalcut"],
     support: {
       windows: "incompatible",
@@ -292,7 +313,14 @@ export const compatibilityItems: ItemEntry[] = [
     source: sources.finalcut,
   },
   {
-    aliases: ["vs code", "vscode", "visual studio code"],
+    id: "vs-code",
+    aliases: [
+      "vs code",
+      "vscode",
+      "vs-code",
+      "visual studio code",
+      "microsoft visual studio code",
+    ],
     support: { windows: "native", macos: "native", linux: "native" },
     detail: {
       windows:
@@ -305,6 +333,7 @@ export const compatibilityItems: ItemEntry[] = [
     source: sources.vscode,
   },
   {
+    id: "photoshop",
     aliases: ["photoshop", "adobe photoshop"],
     support: { windows: "unknown", macos: "unknown", linux: "unknown" },
     detail: {

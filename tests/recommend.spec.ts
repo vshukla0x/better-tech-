@@ -1,7 +1,19 @@
 import { test, expect } from "@playwright/test";
-import { recommend } from "../src/lib/recommend";
+import { checkItems, recommend } from "../src/lib/recommend";
 import { emptyAnswers } from "../src/lib/types";
 import type { Answers } from "../src/lib/types";
+import { operatingSystems } from "../src/data/compatibility";
+import {
+  activitySuggestions,
+  fallbackSuggestions,
+  getSuggestionsForUses,
+  useOptions,
+} from "../src/data/quiz";
+import {
+  findCompatibilityEntry,
+  isMustHaveSelected,
+  toggleMustHaveItem,
+} from "../src/lib/items";
 
 const answers = (patch: Partial<Answers> = {}): Answers => ({
   ...emptyAnswers,
@@ -146,4 +158,75 @@ test("other-device ambiguity never silently becomes a PC installation recommenda
   expect(
     recommend(answers({ device: "other" })).every((r) => r.excluded.length > 0),
   ).toBe(true);
+});
+
+test("every activity has relevant suggestions that match compatibility entries", () => {
+  for (const option of useOptions) {
+    const suggestions = getSuggestionsForUses([option.id]);
+    expect(suggestions.length).toBeGreaterThan(0);
+    for (const item of activitySuggestions[option.id]) {
+      expect(findCompatibilityEntry(item)).toBeDefined();
+    }
+  }
+  for (const item of fallbackSuggestions) {
+    expect(findCompatibilityEntry(item)).toBeDefined();
+  }
+  expect(getSuggestionsForUses(["study", "browsing", "older"])).toEqual([
+    "Google Docs",
+    "Google Sheets",
+    "Google Slides",
+    "Google Drive",
+  ]);
+  expect(getSuggestionsForUses([])).toEqual([...fallbackSuggestions]);
+});
+
+test("alias and casing matching works consistently without inventing support", () => {
+  const linux = operatingSystems.find((os) => os.id === "mint")!;
+  const checks = checkItems(
+    answers({
+      alternatives: "web",
+      mustHaves:
+        "  VSCode  , Visual Studio Code, Drive for desktop, Adobe Photoshop™, Epson ET-2850",
+    }),
+    linux,
+  );
+  expect(checks.map((c) => [c.item, c.status])).toEqual([
+    ["VSCode", "native"],
+    ["Drive for desktop", "web"],
+    ["Adobe Photoshop™", "unknown"],
+    ["Epson ET-2850", "unknown"],
+  ]);
+
+  const macLowRam = recommend(
+    answers({
+      device: "mac",
+      currentOS: "macos",
+      mustHaves: "finalcut",
+      ram: "4",
+    }),
+  ).find((r) => r.os.id === "macos")!;
+  expect(macLowRam.excluded).toContain(
+    "Final Cut Pro requires at least 8 GB RAM.",
+  );
+
+  const lowRamDota = recommend(
+    answers({ mustHaves: "Dota2", ram: "2", storage: "120" }),
+  );
+  expect(lowRamDota.every((r) => r.excluded.length > 0)).toBe(true);
+});
+
+test("suggestion selection and toggling handle aliases, casing, and distinct items", () => {
+  expect(isMustHaveSelected("vscode, Epson ET-2850", "VS Code")).toBe(true);
+  expect(isMustHaveSelected("DRIVE FOR DESKTOP", "Google Drive")).toBe(true);
+  expect(isMustHaveSelected("Google Docs", "Google Sheets")).toBe(false);
+
+  expect(toggleMustHaveItem("Epson ET-2850", "VS Code")).toBe(
+    "Epson ET-2850, VS Code",
+  );
+  expect(toggleMustHaveItem("VALORANT, Visual Studio Code", "VS Code")).toBe(
+    "VALORANT",
+  );
+  expect(
+    toggleMustHaveItem("vscode\nVisual Studio Code; Epson ET-2850", "VS Code"),
+  ).toBe("Epson ET-2850");
 });
